@@ -211,13 +211,18 @@ Task: "Create [Entity2] model in src/models/[entity2].py"
 
 ## Implementation Strategy
 
+> **Constitution VI — Hybrid Pattern REQUIRED**
+> All tasks MUST be executed via `superpowers:subagent-driven-development`.
+> Each task dispatches a fresh subagent; the orchestrator reviews before proceeding.
+> Tasks marked `[P]` MAY be dispatched as parallel subagents.
+
 ### MVP First (User Story 1 Only)
 
 1. Complete Phase 1: Setup
 2. Complete Phase 2: Foundational (CRITICAL - blocks all stories)
 3. Complete Phase 3: User Story 1
-4. **STOP and VALIDATE**: Test User Story 1 independently
-5. Deploy/demo if ready
+4. **STOP and VALIDATE**: `ctest --test-dir build --output-on-failure` — all tests pass.
+5. Deploy/demo if ready.
 
 ### Incremental Delivery
 
@@ -225,18 +230,17 @@ Task: "Create [Entity2] model in src/models/[entity2].py"
 2. Add User Story 1 → Test independently → Deploy/Demo (MVP!)
 3. Add User Story 2 → Test independently → Deploy/Demo
 4. Add User Story 3 → Test independently → Deploy/Demo
-5. Each story adds value without breaking previous stories
+5. Each story adds value without breaking previous stories.
 
-### Parallel Team Strategy
+### Parallel Subagent Strategy (Constitution VI)
 
-With multiple developers:
+Using `superpowers:subagent-driven-development`:
 
-1. Team completes Setup + Foundational together
-2. Once Foundational is done:
-   - Developer A: User Story 1
-   - Developer B: User Story 2
-   - Developer C: User Story 3
-3. Stories complete and integrate independently
+1. Orchestrator completes Setup + Foundational (sequential — shared infrastructure).
+2. Once Foundational is done, dispatch parallel subagents for independent tasks:
+   - Subagent A: User Story 1 (P1 tasks)
+   - Subagent B: User Story 2 (P2 tasks, if no dependency on US1)
+3. Orchestrator reviews each subagent's output before merging or proceeding.
 
 ---
 

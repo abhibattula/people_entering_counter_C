@@ -31,7 +31,12 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- [ ] **I. Spec-First** — `specs/[###-feature]/spec.md` exists and is complete before any code task.
+- [ ] **II. TDD** — Every pure-C module has a corresponding test file in `tests/`; tests listed in tasks.md appear before their implementation tasks.
+- [ ] **III. Performance Budget** — No `malloc`/`new` in the hot path; all hot-path buffers statically sized. Any violation documented in Complexity Tracking.
+- [ ] **IV. Single Camera Owner** — Only one thread holds `cv::VideoCapture` at a time; reconnection resets tracker.
+- [ ] **V. No Build Step** — No new npm/pip/bundler dependencies introduced. New C/C++ deps use CMake FetchContent with pinned version.
+- [ ] **VI. Hybrid Pattern** — `tasks.md` generated via `/speckit-tasks`; execution via `superpowers:subagent-driven-development`. No tasks run in main session context.
 
 ## Project Structure
 
