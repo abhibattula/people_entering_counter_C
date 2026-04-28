@@ -20,6 +20,10 @@ FetchContent_Declare(cjson
     GIT_TAG        acc76239bee01d8e9c858ae2cab296704e52d916)  # v1.7.18
 set(ENABLE_CJSON_TEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(cjson)
+# Fix cJSON target includes (v1.7.18 doesn't set PUBLIC includes)
+target_include_directories(cjson PUBLIC
+    $<BUILD_INTERFACE:${cjson_SOURCE_DIR}>
+    $<INSTALL_INTERFACE:include>)
 
 # mongoose (vendored)
 add_library(mongoose STATIC third_party/mongoose.c)
