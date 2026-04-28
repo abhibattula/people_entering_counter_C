@@ -1,0 +1,8 @@
+data/
+profiles/
+build/
+build-rpi/
+models/*.onnx
+.superpowers/
+*.o
+*.a
