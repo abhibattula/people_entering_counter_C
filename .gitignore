@@ -6,3 +6,7 @@ models/*.onnx
 .superpowers/
 *.o
 *.a
+web/
+CMakeFiles/
+CMakeCache.txt
+_deps/

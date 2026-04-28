@@ -2,8 +2,11 @@ cmake_minimum_required(VERSION 3.20)
 project(doorway_counter C CXX)
 
 set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall -Wextra")
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 # System dependencies
 find_package(OpenCV REQUIRED)
@@ -14,7 +17,7 @@ find_package(Threads REQUIRED)
 include(FetchContent)
 FetchContent_Declare(cjson
     GIT_REPOSITORY https://github.com/DaveGamble/cJSON.git
-    GIT_TAG        v1.7.18)
+    GIT_TAG        acc76239bee01d8e9c858ae2cab296704e52d916)  # v1.7.18
 set(ENABLE_CJSON_TEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(cjson)
 
@@ -51,10 +54,14 @@ add_library(doorway_cv STATIC
 target_include_directories(doorway_cv PUBLIC src)
 target_link_libraries(doorway_cv PUBLIC doorway_core ${OpenCV_LIBS})
 
+target_compile_options(doorway_core   PRIVATE -Wall -Wextra)
+target_compile_options(doorway_cv     PRIVATE -Wall -Wextra)
+
 # HTTP/stream layer
 add_library(doorway_stream STATIC src/stream.c)
 target_include_directories(doorway_stream PUBLIC src)
 target_link_libraries(doorway_stream PUBLIC doorway_core mongoose)
+target_compile_options(doorway_stream PRIVATE -Wall -Wextra)
 
 # Main binary
 add_executable(doorway-counter src/main.c)
@@ -66,12 +73,13 @@ enable_testing()
 
 add_executable(test_counter tests/test_counter.c src/counter.c)
 target_include_directories(test_counter PRIVATE src tests)
-target_link_libraries(test_counter PRIVATE Threads::Threads)
+# counter.c is pure algorithmic C, no threading primitives
 add_test(NAME counter COMMAND test_counter)
 
+# tracker.c uses BBox type and bbox_iou from counter.c
 add_executable(test_tracker tests/test_tracker.c src/tracker.c src/counter.c)
 target_include_directories(test_tracker PRIVATE src tests)
-target_link_libraries(test_tracker PRIVATE Threads::Threads)
+# tracker.c is pure algorithmic C; counter.c included for bbox_iou shared types
 add_test(NAME tracker COMMAND test_tracker)
 
 add_executable(test_db tests/test_db.c src/db.c)

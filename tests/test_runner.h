@@ -1,7 +1,7 @@
 #pragma once
 #include <stdio.h>
 
-static int _total = 0, _passed = 0;
+static int _tr_total = 0, _tr_passed = 0;
 
 #define CHECK(expr) do { \
     if (!(expr)) { \
@@ -12,11 +12,11 @@ static int _total = 0, _passed = 0;
 
 #define RUN(fn) do { \
     printf("  %-40s", #fn); \
-    _total++; \
-    if (fn() == 0) { _passed++; printf("PASS\n"); } \
+    _tr_total++; \
+    if (fn() == 0) { _tr_passed++; printf("PASS\n"); } \
 } while(0)
 
 #define SUMMARY() do { \
-    printf("\n%d/%d passed\n", _passed, _total); \
-    return (_passed == _total) ? 0 : 1; \
+    printf("\n%d/%d passed\n", _tr_passed, _tr_total); \
+    return (_tr_passed == _tr_total) ? 0 : 1; \
 } while(0)
