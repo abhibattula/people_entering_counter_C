@@ -24,11 +24,11 @@ and confirmed failing BEFORE their implementation tasks.
 
 **Purpose**: Project scaffolding, build system, vendored dependencies, test runner.
 
-- [ ] T001 Create directory structure: `src/`, `tests/`, `third_party/`, `models/`, `web/js/`, `web/css/`, `scripts/`, `data/`, `profiles/`
-- [ ] T002 Download mongoose v7.14: `third_party/mongoose.c` + `third_party/mongoose.h`
-- [ ] T003 Create minimal test runner at `tests/test_runner.h` (CHECK/RUN/SUMMARY macros)
-- [ ] T004 Write `CMakeLists.txt` with: OpenCV, SQLite3, Threads find_package; cJSON FetchContent v1.7.18; mongoose static lib; doorway_core + doorway_cv + doorway_stream libs; doorway-counter binary; 4 test targets
-- [ ] T005 Verify CMake configures: `cmake -B build` exits without error
+- [x] T001 Create directory structure: `src/`, `tests/`, `third_party/`, `models/`, `web/js/`, `web/css/`, `scripts/`, `data/`, `profiles/`
+- [x] T002 Download mongoose v7.14: `third_party/mongoose.c` + `third_party/mongoose.h`
+- [x] T003 Create minimal test runner at `tests/test_runner.h` (CHECK/RUN/SUMMARY macros)
+- [x] T004 Write `CMakeLists.txt` with: OpenCV, SQLite3, Threads find_package; cJSON FetchContent v1.7.18; mongoose static lib; doorway_core + doorway_cv + doorway_stream libs; doorway-counter binary; 4 test targets
+- [x] T005 Verify CMake configures: `cmake -B build` exits without error
 
 **Checkpoint**: `cmake -B build` succeeds. Test targets declared (will fail to link until sources added).
 
@@ -38,19 +38,19 @@ and confirmed failing BEFORE their implementation tasks.
 
 **Purpose**: Pure-C core modules. MUST complete before any user story. TDD enforced.
 
-- [ ] T006 [P] Create all header files in `src/`: `types.h`, `counter.h`, `tracker.h`, `profile.h`, `db.h`, `config.h`, `camera.h`, `detector.h`, `calibration_math.h`, `calibration.h`, `quality.h`, `overlay.h`, `stream.h`
-- [ ] T007 [P] Write failing tests for counter: `tests/test_counter.c` (detect_crossing 4 dirs, is_inside_roi, occupancy floor, event ring)
-- [ ] T008 [P] Write failing tests for tracker: `tests/test_tracker.c` (bbox_iou, track create, match, age-out, prev_cx reset)
-- [ ] T009 [P] Write failing tests for db: `tests/test_db.c` (open :memory:, session lifecycle, event insert, orphan cleanup)
-- [ ] T010 [P] Write failing tests for calibration math: `tests/test_calibration_math.c` (order_quad, midpoint_line, direction_upper, direction_lower)
-- [ ] T011 Confirm all 4 test binaries fail to compile (sources missing) — verify TDD gate
-- [ ] T012 [P] Implement `src/counter.c`: detect_crossing, is_inside_roi (ray-casting), counter_update, event_ring_init/push/pop
-- [ ] T013 [P] Implement `src/tracker.c`: bbox_iou, tracker_init, tracker_update (greedy IoU match, age-out, new track)
-- [ ] T014 [P] Implement `src/db.c`: db_open, db_close, db_cleanup_orphans, db_session_start, db_session_end, db_event_insert
-- [ ] T015 [P] Implement `src/calibration_math.c`: order_quad, midpoint_counting_line, infer_inside_direction
-- [ ] T016 Run all 4 unit tests; confirm all pass: `ctest --test-dir build --output-on-failure`
-- [ ] T017 [P] Implement `src/config.c`: read PORT, CAMERA_INDEX, MODEL_PATH, DB_PATH, WEB_DIR, PROFILES_DIR from env with defaults
-- [ ] T018 [P] Implement `src/profile.c`: uuid4_gen, profile_load, profile_save, profile_delete, profile_flip_direction (cJSON)
+- [x] T006 [P] Create all header files in `src/`: `types.h`, `counter.h`, `tracker.h`, `profile.h`, `db.h`, `config.h`, `camera.h`, `detector.h`, `calibration_math.h`, `calibration.h`, `quality.h`, `overlay.h`, `stream.h`
+- [x] T007 [P] Write failing tests for counter: `tests/test_counter.c` (detect_crossing 4 dirs, is_inside_roi, occupancy floor, event ring)
+- [x] T008 [P] Write failing tests for tracker: `tests/test_tracker.c` (bbox_iou, track create, match, age-out, prev_cx reset)
+- [x] T009 [P] Write failing tests for db: `tests/test_db.c` (open :memory:, session lifecycle, event insert, orphan cleanup)
+- [x] T010 [P] Write failing tests for calibration math: `tests/test_calibration_math.c` (order_quad, midpoint_line, direction_upper, direction_lower)
+- [x] T011 Confirm all 4 test binaries fail to compile (sources missing) — verify TDD gate
+- [x] T012 [P] Implement `src/counter.c`: detect_crossing, is_inside_roi (ray-casting), counter_update, event_ring_init/push/pop
+- [x] T013 [P] Implement `src/tracker.c`: bbox_iou, tracker_init, tracker_update (greedy IoU match, age-out, new track)
+- [x] T014 [P] Implement `src/db.c`: db_open, db_close, db_cleanup_orphans, db_session_start, db_session_end, db_event_insert
+- [x] T015 [P] Implement `src/calibration_math.c`: order_quad, midpoint_counting_line, infer_inside_direction
+- [x] T016 Run all 4 unit tests; confirm all pass: `ctest --test-dir build --output-on-failure`
+- [x] T017 [P] Implement `src/config.c`: read PORT, CAMERA_INDEX, MODEL_PATH, DB_PATH, WEB_DIR, PROFILES_DIR from env with defaults
+- [x] T018 [P] Implement `src/profile.c`: uuid4_gen, profile_load, profile_save, profile_delete, profile_flip_direction (cJSON)
 
 **Checkpoint**: `ctest` → 4/4 pass. doorway_core lib compiles clean.
 
