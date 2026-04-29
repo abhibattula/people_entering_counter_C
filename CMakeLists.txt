@@ -31,6 +31,9 @@ target_include_directories(mongoose PUBLIC third_party)
 target_compile_definitions(mongoose PUBLIC
     MG_ENABLE_OPENSSL=0
     MG_ENABLE_MBEDTLS=0)
+if(WIN32)
+    target_link_libraries(mongoose PUBLIC ws2_32)
+endif()
 
 # Pure-C core library (testable without camera/model)
 add_library(doorway_core STATIC
@@ -70,7 +73,7 @@ target_compile_options(doorway_stream PRIVATE -Wall -Wextra)
 # Main binary
 add_executable(doorway-counter src/main.c)
 target_link_libraries(doorway-counter PRIVATE
-    doorway_core doorway_cv doorway_stream)
+    doorway_stream doorway_cv doorway_core)
 
 # Tests (link only what each test needs — no OpenCV required)
 enable_testing()
