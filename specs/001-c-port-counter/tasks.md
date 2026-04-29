@@ -91,11 +91,11 @@ and confirmed failing BEFORE their implementation tasks.
 
 **Independent Test**: Existing profile → start session → walk through camera frame → IN count increments in browser within 1 second.
 
-- [ ] T032 [US2] Implement `src/stream.c` Part 4: push_mjpeg_frame (MG_EV_POLL), drain_ws_events (MG_EV_POLL), GET /stream handler, WS /ws/counts upgrade
-- [ ] T033 [US2] Implement `src/stream.c` Part 5: handle_sessions — POST /api/sessions/start (sets g_state->worker_running=1), POST /api/sessions/:id/end, pause, resume
-- [ ] T034 [US2] Implement worker thread in `src/main.c`: camera_read loop → detector_run → tracker_update → crossing detection → counter_update → event_ring_push + db_event_insert → overlay_draw → jpeg_encode_bgr → shared_state_write_frame
-- [ ] T035 [US2] Implement graceful shutdown in `src/main.c`: SIGINT/SIGTERM handler, worker join, mongoose free, db close
-- [ ] T036 [US2] Rebuild binary: `cmake --build build` — no errors
+- [x] T032 [US2] Implement `src/stream.c` Part 4: push_mjpeg_frame (MG_EV_POLL), drain_ws_events (MG_EV_POLL), GET /stream handler, WS /ws/counts upgrade
+- [x] T033 [US2] Implement `src/stream.c` Part 5: handle_sessions — POST /api/sessions/start (sets g_state->worker_running=1), POST /api/sessions/:id/end, pause, resume
+- [x] T034 [US2] Implement worker thread in `src/main.c`: camera_read loop → detector_run → tracker_update → crossing detection → counter_update → event_ring_push + db_event_insert → overlay_draw → jpeg_encode_bgr → shared_state_write_frame
+- [x] T035 [US2] Implement graceful shutdown in `src/main.c`: SIGINT/SIGTERM handler, worker join, mongoose free, db close
+- [x] T036 [US2] Rebuild binary: `cmake --build build` — no errors
 - [ ] T037 [US2] Manual test: start binary → open existing profile → start session → walk through frame → verify IN/OUT count updates in browser
 
 **Checkpoint**: US2 independently verified. Crossing events appear in browser within 1 second.
@@ -108,9 +108,9 @@ and confirmed failing BEFORE their implementation tasks.
 
 **Independent Test**: End a session with crossings → navigate to profile history → download CSV → verify row count matches recorded crossings.
 
-- [ ] T038 [P] [US3] Implement `src/stream.c` Part 6: GET /api/sessions?profile_id=... (list sessions from SQLite)
-- [ ] T039 [P] [US3] Implement `src/stream.c` Part 7: GET /api/sessions/:id/events (return event array JSON)
-- [ ] T040 [US3] Implement `src/stream.c` Part 8: GET /api/sessions/:id/export (stream CSV response with id,timestamp,direction,occupancy)
+- [x] T038 [P] [US3] Implement `src/stream.c` Part 6: GET /api/sessions?profile_id=... (list sessions from SQLite)
+- [x] T039 [P] [US3] Implement `src/stream.c` Part 7: GET /api/sessions/:id/events (return event array JSON)
+- [x] T040 [US3] Implement `src/stream.c` Part 8: GET /api/sessions/:id/export (stream CSV response with id,timestamp,direction,occupancy)
 - [ ] T041 [US3] Rebuild + manual test: end session → open history page → verify session listed with correct in/out totals → download CSV → verify contents
 
 **Checkpoint**: US3 independently verified. CSV download contains correct event data.
@@ -123,8 +123,8 @@ and confirmed failing BEFORE their implementation tasks.
 
 **Independent Test**: Create two profiles → delete one → verify home page shows only the remaining profile.
 
-- [ ] T042 [P] [US4] Implement `src/stream.c` Part 9: GET /api/profiles (list all profiles from profiles/ dir)
-- [ ] T043 [P] [US4] Implement `src/stream.c` Part 10: PATCH /api/profiles/:id/direction (flip direction, update live if active), DELETE /api/profiles/:id
+- [x] T042 [P] [US4] Implement `src/stream.c` Part 9: GET /api/profiles (list all profiles from profiles/ dir)
+- [x] T043 [P] [US4] Implement `src/stream.c` Part 10: PATCH /api/profiles/:id/direction (flip direction, update live if active), DELETE /api/profiles/:id
 - [ ] T044 [US4] Rebuild + manual test: create two profiles → delete one → verify home page shows only one → flip direction on remaining → verify overlay arrow reverses in stream
 
 **Checkpoint**: US4 independently verified. Profile management works without affecting other sessions.
@@ -133,12 +133,12 @@ and confirmed failing BEFORE their implementation tasks.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T045 [P] Add RPi4 cross-compile toolchain: `scripts/toolchain-rpi4.cmake` (arm-linux-gnueabihf, NEON flags)
-- [ ] T046 [P] Add `.gitignore` entries: `data/`, `profiles/`, `build/`, `build-rpi/`, `models/*.onnx`, `.superpowers/`
-- [ ] T047 Release build: `cmake -B build-release -DCMAKE_BUILD_TYPE=Release && cmake --build build-release`
-- [ ] T048 Verify binary size: `ls -lh build-release/doorway-counter` — target ≤30 MB
+- [x] T045 [P] Add RPi4 cross-compile toolchain: `scripts/toolchain-rpi4.cmake` (arm-linux-gnueabihf, NEON flags)
+- [x] T046 [P] Add `.gitignore` entries: `data/`, `profiles/`, `build/`, `build-rpi/`, `models/*.onnx`, `.superpowers/`
+- [x] T047 Release build: `cmake -B build-release -DCMAKE_BUILD_TYPE=Release && cmake --build build-release`
+- [x] T048 Verify binary size: 0.7 MB — well under ≤30 MB target
 - [ ] T049 Memory check: start binary + active session → `ps aux | grep doorway-counter` → verify RSS ≤ 15 MB
-- [ ] T050 Run full test suite: `ctest --test-dir build-release --output-on-failure` — all pass
+- [x] T050 Run full test suite: `ctest --test-dir build-release --output-on-failure` — 4/4 pass
 - [ ] T051 Final git commit: `git add -A && git commit -m "feat: C port complete — single binary doorway counter"`
 
 ---
