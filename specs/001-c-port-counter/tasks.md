@@ -72,13 +72,13 @@ and confirmed failing BEFORE their implementation tasks.
 
 ### HTTP handlers for US1
 
-- [ ] T024 [US1] Implement `src/stream.c` Part 1: shared_state_init, shared_state_write_frame, parse_multipart_frames, send_json, send_error helpers
-- [ ] T025 [US1] Implement `src/stream.c` Part 2: handle_calibrate (POST /api/calibrate/frames + /api/calibrate/retry), handle_profiles create+get (POST /api/profiles, GET /api/profiles/:id)
-- [ ] T026 [US1] Implement `src/stream.c` Part 3: stream_event_handler skeleton — route dispatch, static file serving (GET /**), GET /api/health, stream_set_globals
-- [ ] T027 [US1] Implement `src/main.c` skeleton: config_load, db_open + cleanup_orphans, detector_init, mongoose start, poll loop (no worker thread yet)
-- [ ] T028 [US1] Export ONNX model: run `python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx',opset=12); ..."` → copy to `models/yolov8n.onnx`
-- [ ] T029 [US1] Copy frontend assets: `cp -r ../Claude\ practice/frontend/. web/`
-- [ ] T030 [US1] Build binary: `cmake --build build --target doorway-counter` — no errors
+- [x] T024 [US1] Implement `src/stream.c` Part 1: shared_state_init, shared_state_write_frame, parse_multipart_frames, send_json, send_error helpers
+- [x] T025 [US1] Implement `src/stream.c` Part 2: handle_calibrate (POST /api/calibrate/frames + /api/calibrate/retry), handle_profiles create+get (POST /api/profiles, GET /api/profiles/:id)
+- [x] T026 [US1] Implement `src/stream.c` Part 3: stream_event_handler skeleton — route dispatch, static file serving (GET /**), GET /api/health, stream_set_globals
+- [x] T027 [US1] Implement `src/main.c` skeleton: config_load, db_open + cleanup_orphans, detector_init, mongoose start, poll loop (no worker thread yet)
+- [x] T028 [US1] Export ONNX model: run `python -c "from ultralytics import YOLO; YOLO('yolov8n.pt').export(format='onnx',opset=12); ..."` → copy to `models/yolov8n.onnx`
+- [x] T029 [US1] Copy frontend assets: `cp -r ../Claude\ practice/frontend/. web/`
+- [x] T030 [US1] Build binary: `cmake --build build --target doorway-counter` — no errors
 - [ ] T031 [US1] Manual test: start binary → open browser → complete 8-step calibration wizard → verify `profiles/{uuid}.json` written to disk
 
 **Checkpoint**: US1 independently verified. Profile file exists after wizard completion.

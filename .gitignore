@@ -3,6 +3,8 @@ profiles/
 build/
 build-rpi/
 models/*.onnx
+models/*.pt
+*.pt
 .superpowers/
 *.o
 *.a
