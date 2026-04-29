@@ -31,7 +31,8 @@ add_library(mongoose STATIC third_party/mongoose.c)
 target_include_directories(mongoose PUBLIC third_party)
 target_compile_definitions(mongoose PUBLIC
     MG_ENABLE_OPENSSL=0
-    MG_ENABLE_MBEDTLS=0)
+    MG_ENABLE_MBEDTLS=0
+    MG_MAX_RECV_SIZE=10485760)
 if(WIN32)
     target_link_libraries(mongoose PUBLIC ws2_32)
 endif()

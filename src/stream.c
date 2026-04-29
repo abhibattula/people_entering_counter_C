@@ -259,6 +259,7 @@ static void handle_profiles(struct mg_connection *c,
             cJSON_AddNumberToObject(j, "frame_height",  p.frame_height);
             const char *dirs[] = {"up","down","left","right"};
             cJSON_AddStringToObject(j, "inside_direction", dirs[p.inside_direction]);
+            cJSON_AddBoolToObject(j, "door_randomly_opens", p.door_randomly_opens);
             cJSON *roi_arr = cJSON_AddArrayToObject(j, "roi_polygon");
             for (int i = 0; i < 4; i++) {
                 cJSON *pt = cJSON_CreateArray();
@@ -293,7 +294,14 @@ static void handle_sessions(struct mg_connection *c,
         strncpy(g_active_session_id, sid, 36);
         strncpy(g_active_profile_id, pid, 36);
         if (g_state) g_state->worker_running = 1;
-        char resp[128]; snprintf(resp, sizeof(resp), "{\"session_id\":\"%s\"}", sid);
+        /* Build started_at timestamp (ISO-8601 UTC) for the timer in count.js */
+        char started_at[32] = {0};
+        time_t now = time(NULL);
+        struct tm *tm = gmtime(&now);
+        strftime(started_at, sizeof(started_at), "%Y-%m-%dT%H:%M:%SZ", tm);
+        char resp[192];
+        snprintf(resp, sizeof(resp),
+                 "{\"session_id\":\"%s\",\"started_at\":\"%s\"}", sid, started_at);
         free(sid); cJSON_Delete(b);
         send_json(c, 201, resp); return;
     }
@@ -447,7 +455,10 @@ static void handle_calibrate(struct mg_connection *c,
     cJSON_AddStringToObject(prop, "inside_direction",       dirs[res.inside_direction]);
     cJSON_AddNumberToObject(prop, "confidence",             res.confidence);
     cJSON_AddStringToObject(prop, "best_frame_b64",         b64);
-    cJSON_AddBoolToObject(prop,   "manual_fallback_available", !res.success);
+    /* Always offer manual draw: show the button when auto-detection wasn't
+       high-confidence so the user can correct a wrong ROI proposal. */
+    int manual_avail = (!res.success || res.confidence < 0.75f) ? 1 : 0;
+    cJSON_AddBoolToObject(prop, "manual_fallback_available", manual_avail);
 
     calib_result_free(&res); free(b64);
 
