@@ -557,11 +557,11 @@ void stream_event_handler(struct mg_connection *c, int ev, void *ev_data) {
                 detector_is_loaded() ? "true" : "false");
             send_json(c, 200, buf); return;
         }
-        if (mg_match(hm->uri, mg_str("/api/calibrate/**"), NULL))
+        if (mg_match(hm->uri, mg_str("/api/calibrate#"), NULL))
             { handle_calibrate(c, hm); return; }
-        if (mg_match(hm->uri, mg_str("/api/profiles**"), NULL))
+        if (mg_match(hm->uri, mg_str("/api/profiles#"), NULL))
             { handle_profiles(c, hm); return; }
-        if (mg_match(hm->uri, mg_str("/api/sessions**"), NULL))
+        if (mg_match(hm->uri, mg_str("/api/sessions#"), NULL))
             { handle_sessions(c, hm); return; }
 
         /* Static files */
