@@ -12,15 +12,23 @@ void calib_result_free(CalibResult *r) {
     r->annotated_len  = 0;
 }
 
-static cv::Mat to_mat(unsigned char *bgr, int w, int h) {
-    return cv::Mat(h, w, CV_8UC3, bgr).clone();
+/* Decode a frame: if h==0 the data is JPEG-encoded with byte length w;
+   otherwise it is raw BGR pixels. Returns empty Mat on failure. */
+static cv::Mat decode_frame(unsigned char *data, int w, int h) {
+    if (h == 0) {
+        std::vector<uchar> buf(data, data + w);
+        return cv::imdecode(buf, cv::IMREAD_COLOR);
+    }
+    return cv::Mat(h, w, CV_8UC3, data).clone();
 }
 
 static int pick_best_frame(unsigned char **bgr, int *ws, int *hs, int n) {
     int best = 0; double best_std = 0;
     for (int i = 0; i < n; i++) {
+        cv::Mat f = decode_frame(bgr[i], ws[i], hs[i]);
+        if (f.empty()) continue;
         cv::Mat g;
-        cv::cvtColor(to_mat(bgr[i], ws[i], hs[i]), g, cv::COLOR_BGR2GRAY);
+        cv::cvtColor(f, g, cv::COLOR_BGR2GRAY);
         cv::Scalar mean, sd;
         cv::meanStdDev(g, mean, sd);
         if (sd[0] > best_std) { best_std = sd[0]; best = i; }
@@ -33,7 +41,13 @@ int calibration_run(unsigned char **bgr_frames,
                                 int n_frames, CalibResult *out)
 {
     memset(out, 0, sizeof(*out));
-    int w = widths[0], h = heights[0];
+
+    /* Resolve frame dimensions from the first successfully decoded frame */
+    int w = 640, h = 480;
+    for (int i = 0; i < n_frames; i++) {
+        cv::Mat tmp = decode_frame(bgr_frames[i], widths[i], heights[i]);
+        if (!tmp.empty()) { w = tmp.cols; h = tmp.rows; break; }
+    }
 
     /* Canny + contour scoring */
     double best_score = 0;
@@ -41,7 +55,8 @@ int calibration_run(unsigned char **bgr_frames,
     float confidence = 0.3f;
 
     for (int fi = 0; fi < n_frames; fi++) {
-        cv::Mat frame = to_mat(bgr_frames[fi], w, h);
+        cv::Mat frame = decode_frame(bgr_frames[fi], widths[fi], heights[fi]);
+        if (frame.empty()) continue;
         cv::Mat gray, edges;
         cv::cvtColor(frame, gray, cv::COLOR_BGR2GRAY);
         cv::GaussianBlur(gray, gray, {5,5}, 0);
@@ -89,7 +104,8 @@ int calibration_run(unsigned char **bgr_frames,
 
     /* Annotate best frame */
     int bi = pick_best_frame(bgr_frames, widths, heights, n_frames);
-    cv::Mat annotated = to_mat(bgr_frames[bi], w, h);
+    cv::Mat annotated = decode_frame(bgr_frames[bi], widths[bi], heights[bi]);
+    if (annotated.empty()) annotated = cv::Mat::zeros(h, w, CV_8UC3);
 
     cv::Point poly[4];
     for (int i = 0; i < 4; i++)

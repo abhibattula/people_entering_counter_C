@@ -75,6 +75,9 @@ static int parse_multipart_frames(const char *body, size_t body_len,
         p = found + dlen;
         const char *hdr_end = (const char*)local_memmem(p, (size_t)(end-p), "\r\n\r\n", 4);
         if (!hdr_end) break;
+        /* Skip text fields (no filename= means it's not a file upload, e.g. mode) */
+        size_t hdr_len = (size_t)(hdr_end - p);
+        if (!local_memmem(p, hdr_len, "filename=", 9)) { p = hdr_end + 4; continue; }
         const char *data = hdr_end + 4;
         const char *next = (const char*)local_memmem(data, (size_t)(end-data), delim, dlen);
         if (!next) next = end;
@@ -89,7 +92,9 @@ static int parse_multipart_frames(const char *body, size_t body_len,
         }
         frames[count] = malloc(dlen2);
         memcpy(frames[count], data, dlen2);
-        ws[count] = 640; hs[count] = 480;
+        /* ws = JPEG byte length; hs = 0 signals "JPEG-encoded, use imdecode" */
+        ws[count] = (int)dlen2;
+        hs[count] = 0;
         count++; p = next;
     }
     *frames_out = frames; *widths_out = ws; *heights_out = hs;
