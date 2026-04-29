@@ -13,12 +13,13 @@ find_package(OpenCV REQUIRED)
 find_package(SQLite3 REQUIRED)
 find_package(Threads REQUIRED)
 
-# cJSON via FetchContent
+# cJSON via FetchContent — force static so libcjson.dll is not a runtime dep
 include(FetchContent)
 FetchContent_Declare(cjson
     GIT_REPOSITORY https://github.com/DaveGamble/cJSON.git
     GIT_TAG        acc76239bee01d8e9c858ae2cab296704e52d916)  # v1.7.18
 set(ENABLE_CJSON_TEST OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(cjson)
 # Fix cJSON target includes (v1.7.18 doesn't set PUBLIC includes)
 target_include_directories(cjson PUBLIC
@@ -74,6 +75,12 @@ target_compile_options(doorway_stream PRIVATE -Wall -Wextra)
 add_executable(doorway-counter src/main.c)
 target_link_libraries(doorway-counter PRIVATE
     doorway_stream doorway_cv doorway_core)
+# On MinGW/Windows statically embed GCC/C++ runtimes so the .exe runs without
+# libgcc_s_seh-1.dll, libstdc++-6.dll, libwinpthread-1.dll in PATH.
+if(MINGW)
+    target_link_options(doorway-counter PRIVATE
+        -static-libgcc -static-libstdc++ -Wl,-Bstatic,--whole-archive -lwinpthread -Wl,--no-whole-archive)
+endif()
 
 # Tests (link only what each test needs — no OpenCV required)
 enable_testing()
