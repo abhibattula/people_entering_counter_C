@@ -159,6 +159,28 @@ static void handle_profiles(struct mg_connection *c,
                     cJSON *o = cJSON_CreateObject();
                     cJSON_AddStringToObject(o, "id",   p.id);
                     cJSON_AddStringToObject(o, "name", p.name);
+                    cJSON_AddStringToObject(o, "created_at", p.created_at);
+                    /* Aggregate session stats from DB */
+                    int sc = 0, ti = 0, to = 0;
+                    if (g_db) {
+                        sqlite3_stmt *st2;
+                        sqlite3_prepare_v2(g_db,
+                            "SELECT COUNT(DISTINCT s.id),"
+                            " COALESCE(SUM(CASE WHEN e.direction='in'  THEN 1 ELSE 0 END),0),"
+                            " COALESCE(SUM(CASE WHEN e.direction='out' THEN 1 ELSE 0 END),0)"
+                            " FROM sessions s LEFT JOIN events e ON e.session_id=s.id"
+                            " WHERE s.profile_id=?", -1, &st2, NULL);
+                        sqlite3_bind_text(st2, 1, p.id, -1, SQLITE_STATIC);
+                        if (sqlite3_step(st2) == SQLITE_ROW) {
+                            sc = sqlite3_column_int(st2, 0);
+                            ti = sqlite3_column_int(st2, 1);
+                            to = sqlite3_column_int(st2, 2);
+                        }
+                        sqlite3_finalize(st2);
+                    }
+                    cJSON_AddNumberToObject(o, "session_count", sc);
+                    cJSON_AddNumberToObject(o, "total_in",      ti);
+                    cJSON_AddNumberToObject(o, "total_out",     to);
                     cJSON_AddItemToArray(arr, o);
                 }
             }
@@ -166,6 +188,38 @@ static void handle_profiles(struct mg_connection *c,
         }
         char *s = cJSON_PrintUnformatted(arr); cJSON_Delete(arr);
         send_json(c, 200, s); free(s); return;
+    }
+
+    /* POST /api/profiles/import — multipart JSON file */
+    if (mg_match(hm->method, mg_str("POST"), NULL) &&
+        mg_match(hm->uri,    mg_str("/api/profiles/import"), NULL)) {
+        struct mg_str *icth = mg_http_get_header(hm, "Content-Type");
+        if (!icth) { send_error(c, 400, "Missing Content-Type"); return; }
+        char ict[256] = {0};
+        snprintf(ict, sizeof(ict), "%.*s", (int)icth->len, icth->buf);
+        char *ibp = strstr(ict, "boundary=");
+        if (!ibp) { send_error(c, 400, "No boundary"); return; }
+        unsigned char **iframes = NULL; int *iws = NULL, *ihs = NULL;
+        int ni = parse_multipart_frames(hm->body.buf, hm->body.len,
+                                         ibp + 9, &iframes, &iws, &ihs);
+        if (ni == 0) { send_error(c, 400, "No file"); return; }
+        /* First part is the JSON file — null-terminate and parse */
+        char *jstr = malloc((size_t)iws[0] + 1);
+        memcpy(jstr, iframes[0], (size_t)iws[0]);
+        jstr[iws[0]] = 0;
+        for (int i2 = 0; i2 < ni; i2++) free(iframes[i2]);
+        free(iframes); free(iws); free(ihs);
+        cJSON *ij = cJSON_Parse(jstr); free(jstr);
+        if (!ij) { send_error(c, 422, "Invalid JSON"); return; }
+        Profile ip = {0};
+        if (profile_from_json(ij, &ip) != 0) {
+            cJSON_Delete(ij); send_error(c, 422, "Missing id/name"); return;
+        }
+        cJSON_Delete(ij);
+        if (profile_save(&ip, CFG_PROFILES_DIR) != 0)
+            { send_error(c, 500, "Save failed"); return; }
+        char iresp[80]; snprintf(iresp, sizeof(iresp), "{\"id\":\"%s\"}", ip.id);
+        send_json(c, 201, iresp); return;
     }
 
     /* POST /api/profiles */
@@ -208,6 +262,13 @@ static void handle_profiles(struct mg_connection *c,
             p.line.y2 = (float)cJSON_GetObjectItem(ln,"y2")->valuedouble;
         }
         cJSON_Delete(b);
+        /* Stamp created_at on first save */
+        {
+            time_t now2 = time(NULL);
+            struct tm *tm2 = gmtime(&now2);
+            strftime(p.created_at, sizeof(p.created_at),
+                     "%Y-%m-%dT%H:%M:%SZ", tm2);
+        }
         profile_save(&p, CFG_PROFILES_DIR);
         char resp[80]; snprintf(resp, sizeof(resp), "{\"id\":\"%s\"}", p.id);
         send_json(c, 201, resp); return;
@@ -331,8 +392,12 @@ static void handle_sessions(struct mg_connection *c,
         mg_http_get_var(&hm->query, "profile_id", pid, sizeof(pid));
         sqlite3_stmt *st;
         sqlite3_prepare_v2(g_db,
-            "SELECT id,started_at,ended_at FROM sessions"
-            " WHERE profile_id=? ORDER BY rowid DESC", -1, &st, NULL);
+            "SELECT s.id, s.started_at, s.ended_at,"
+            " COALESCE(SUM(CASE WHEN e.direction='in'  THEN 1 ELSE 0 END),0),"
+            " COALESCE(SUM(CASE WHEN e.direction='out' THEN 1 ELSE 0 END),0)"
+            " FROM sessions s LEFT JOIN events e ON e.session_id=s.id"
+            " WHERE s.profile_id=? GROUP BY s.id ORDER BY s.rowid DESC",
+            -1, &st, NULL);
         sqlite3_bind_text(st, 1, pid, -1, SQLITE_STATIC);
         cJSON *arr = cJSON_CreateArray();
         while (sqlite3_step(st) == SQLITE_ROW) {
@@ -343,6 +408,8 @@ static void handle_sessions(struct mg_connection *c,
                 (const char*)sqlite3_column_text(st, 1));
             const char *ea = (const char*)sqlite3_column_text(st, 2);
             cJSON_AddStringToObject(o, "ended_at", ea ? ea : "");
+            cJSON_AddNumberToObject(o, "total_in",  sqlite3_column_int(st, 3));
+            cJSON_AddNumberToObject(o, "total_out", sqlite3_column_int(st, 4));
             cJSON_AddItemToArray(arr, o);
         }
         sqlite3_finalize(st);
@@ -479,6 +546,9 @@ void stream_event_handler(struct mg_connection *c, int ev, void *ev_data) {
             mg_printf(c, "HTTP/1.1 200 OK\r\n"
                 "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n\r\n");
             c->data[0] = 'M'; return;
+        }
+        if (mg_match(hm->uri, mg_str("/api/cameras"), NULL)) {
+            send_json(c, 200, "[{\"index\":0,\"name\":\"Camera 0\"}]"); return;
         }
         if (mg_match(hm->uri, mg_str("/api/health"), NULL)) {
             char buf[128];

@@ -1,3 +1,8 @@
+/* Must appear before any stdlib.h include to expose rand_s on Windows */
+#ifdef _WIN32
+#define _CRT_RAND_S
+#endif
+
 #include "profile.h"
 #include <cJSON.h>
 #include <stdio.h>
@@ -7,9 +12,20 @@
 
 void uuid4_gen(char out[37]) {
     unsigned char b[16];
+#ifdef _WIN32
+    unsigned int r;
+    for (int i = 0; i < 4; i++) {
+        rand_s(&r);
+        b[i*4+0] = (unsigned char)(r);
+        b[i*4+1] = (unsigned char)(r >> 8);
+        b[i*4+2] = (unsigned char)(r >> 16);
+        b[i*4+3] = (unsigned char)(r >> 24);
+    }
+#else
     FILE *f = fopen("/dev/urandom", "rb");
     if (f) { fread(b, 1, 16, f); fclose(f); }
     else   { srand((unsigned)time(NULL)); for (int i=0;i<16;i++) b[i]=(unsigned char)rand(); }
+#endif
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     snprintf(out, 37,
@@ -37,22 +53,20 @@ static Direction dir_from_str(const char *s) {
     return DIR_DOWN;
 }
 
-int profile_load(const char *path, Profile *out) {
-    FILE *f = fopen(path, "rb");
-    if (!f) return -1;
-    fseek(f, 0, SEEK_END); long sz = ftell(f); rewind(f);
-    char *buf = malloc((size_t)sz + 1);
-    fread(buf, 1, (size_t)sz, f); fclose(f); buf[sz] = 0;
-
-    cJSON *j = cJSON_Parse(buf); free(buf);
-    if (!j) return -1;
-
+int profile_from_json(cJSON *j, Profile *out) {
     cJSON *jid   = cJSON_GetObjectItem(j, "id");
     cJSON *jname = cJSON_GetObjectItem(j, "name");
-    if (!jid || !jname) { cJSON_Delete(j); return -1; }
+    if (!jid || !jname) return -1;
 
     strncpy(out->id,   jid->valuestring,   36);   out->id[36]   = 0;
     strncpy(out->name, jname->valuestring, 100);  out->name[100] = 0;
+
+    cJSON *cat = cJSON_GetObjectItem(j, "created_at");
+    if (cat && cat->valuestring)
+        strncpy(out->created_at, cat->valuestring, 31);
+    else
+        out->created_at[0] = 0;
+    out->created_at[31] = 0;
 
     cJSON *ci = cJSON_GetObjectItem(j, "camera_index");
     out->camera_index = ci ? ci->valueint : 0;
@@ -89,19 +103,45 @@ int profile_load(const char *path, Profile *out) {
         out->line.y2 = y2 ? (float)y2->valuedouble : 0;
     }
 
-    cJSON_Delete(j);
     return 0;
+}
+
+int profile_load(const char *path, Profile *out) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return -1;
+    fseek(f, 0, SEEK_END); long sz = ftell(f); rewind(f);
+    char *buf = malloc((size_t)sz + 1);
+    fread(buf, 1, (size_t)sz, f); fclose(f); buf[sz] = 0;
+
+    cJSON *j = cJSON_Parse(buf); free(buf);
+    if (!j) return -1;
+
+    int ret = profile_from_json(j, out);
+    cJSON_Delete(j);
+    return ret;
 }
 
 int profile_save(const Profile *p, const char *dir) {
     cJSON *j = cJSON_CreateObject();
     cJSON_AddStringToObject(j, "id",   p->id);
     cJSON_AddStringToObject(j, "name", p->name);
-    cJSON_AddNumberToObject(j, "camera_index",        p->camera_index);
-    cJSON_AddNumberToObject(j, "door_randomly_opens", p->door_randomly_opens);
-    cJSON_AddNumberToObject(j, "frame_width",         p->frame_width);
-    cJSON_AddNumberToObject(j, "frame_height",        p->frame_height);
-    cJSON_AddStringToObject(j, "inside_direction",    dir_str(p->inside_direction));
+
+    /* Use stored created_at or generate a fresh timestamp */
+    char ts[32];
+    if (p->created_at[0] != '\0') {
+        strncpy(ts, p->created_at, 31); ts[31] = 0;
+    } else {
+        time_t now = time(NULL);
+        struct tm *tm = gmtime(&now);
+        strftime(ts, sizeof(ts), "%Y-%m-%dT%H:%M:%SZ", tm);
+    }
+    cJSON_AddStringToObject(j, "created_at", ts);
+
+    cJSON_AddNumberToObject(j, "camera_index", p->camera_index);
+    cJSON_AddBoolToObject(j,   "door_randomly_opens", p->door_randomly_opens);
+    cJSON_AddNumberToObject(j, "frame_width",  p->frame_width);
+    cJSON_AddNumberToObject(j, "frame_height", p->frame_height);
+    cJSON_AddStringToObject(j, "inside_direction", dir_str(p->inside_direction));
 
     cJSON *roi = cJSON_AddArrayToObject(j, "roi_polygon");
     for (int i = 0; i < 4; i++) {

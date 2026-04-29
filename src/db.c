@@ -1,3 +1,8 @@
+/* Must appear before any stdlib.h include to expose rand_s on Windows */
+#ifdef _WIN32
+#define _CRT_RAND_S
+#endif
+
 #include "db.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,9 +33,20 @@ static void iso_now(char buf[32]) {
 
 static void make_uuid(char out[37]) {
     unsigned char b[16];
+#ifdef _WIN32
+    unsigned int r;
+    for (int i = 0; i < 4; i++) {
+        rand_s(&r);
+        b[i*4+0] = (unsigned char)(r);
+        b[i*4+1] = (unsigned char)(r >> 8);
+        b[i*4+2] = (unsigned char)(r >> 16);
+        b[i*4+3] = (unsigned char)(r >> 24);
+    }
+#else
     FILE *f = fopen("/dev/urandom", "rb");
     if (f) { fread(b, 1, 16, f); fclose(f); }
     else   { srand((unsigned)time(NULL)); for (int i=0;i<16;i++) b[i]=(unsigned char)rand(); }
+#endif
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
     snprintf(out, 37,
