@@ -399,6 +399,10 @@ static void handle_calibrate(struct mg_connection *c,
                                     boundary, &frames, &ws, &hs);
     if (n == 0) { send_error(c, 400, "No frames"); return; }
 
+    /* Run quality assessment and calibration on the same frames */
+    QualityResult qr = {0};
+    quality_assess(frames, ws, hs, n, &qr);
+
     CalibResult res;
     calibration_run(frames, ws, hs, n, &res);
     for (int i = 0; i < n; i++) free(frames[i]);
@@ -409,27 +413,40 @@ static void handle_calibrate(struct mg_connection *c,
     char *b64 = malloc(b64len);
     mg_base64_encode(res.annotated_jpeg, res.annotated_len, b64, b64len);
 
-    cJSON *j = cJSON_CreateObject();
-    cJSON *roi = cJSON_AddArrayToObject(j, "roi_polygon");
+    /* Build response matching what calibrate.js expects:
+       { quality_check: {...}, proposal: {...} } */
+    cJSON *root = cJSON_CreateObject();
+
+    /* quality_check object */
+    cJSON *qobj = cJSON_AddObjectToObject(root, "quality_check");
+    cJSON_AddBoolToObject(qobj, "door_fully_visible",   qr.door_fully_visible);
+    cJSON_AddBoolToObject(qobj, "lighting_acceptable",  qr.lighting_acceptable);
+    cJSON_AddStringToObject(qobj, "crowding_risk",      qr.crowding_risk);
+    cJSON_AddStringToObject(qobj, "camera_adjustment",  qr.camera_adjustment);
+
+    /* proposal object */
+    const char *dirs[] = {"up","down","left","right"};
+    cJSON *prop = cJSON_AddObjectToObject(root, "proposal");
+    cJSON *roi = cJSON_AddArrayToObject(prop, "roi_polygon");
     for (int i = 0; i < 4; i++) {
         cJSON *pt = cJSON_CreateArray();
         cJSON_AddItemToArray(pt, cJSON_CreateNumber(res.roi_polygon[i].x));
         cJSON_AddItemToArray(pt, cJSON_CreateNumber(res.roi_polygon[i].y));
         cJSON_AddItemToArray(roi, pt);
     }
-    cJSON *ln = cJSON_AddObjectToObject(j, "counting_line");
+    cJSON *ln = cJSON_AddObjectToObject(prop, "counting_line");
     cJSON_AddNumberToObject(ln, "x1", res.line.x1);
     cJSON_AddNumberToObject(ln, "y1", res.line.y1);
     cJSON_AddNumberToObject(ln, "x2", res.line.x2);
     cJSON_AddNumberToObject(ln, "y2", res.line.y2);
-    const char *dirs[] = {"up","down","left","right"};
-    cJSON_AddStringToObject(j, "inside_direction", dirs[res.inside_direction]);
-    cJSON_AddNumberToObject(j, "confidence", res.confidence);
-    cJSON_AddStringToObject(j, "best_frame_b64", b64);
-    cJSON_AddBoolToObject(j, "manual_fallback_available", !res.success);
+    cJSON_AddStringToObject(prop, "inside_direction",       dirs[res.inside_direction]);
+    cJSON_AddNumberToObject(prop, "confidence",             res.confidence);
+    cJSON_AddStringToObject(prop, "best_frame_b64",         b64);
+    cJSON_AddBoolToObject(prop,   "manual_fallback_available", !res.success);
+
     calib_result_free(&res); free(b64);
 
-    char *s = cJSON_PrintUnformatted(j); cJSON_Delete(j);
+    char *s = cJSON_PrintUnformatted(root); cJSON_Delete(root);
     send_json(c, 200, s); free(s);
 }
 
