@@ -106,3 +106,12 @@ add_executable(test_calibration_math
     tests/test_calibration_math.c src/calibration_math.c)
 target_include_directories(test_calibration_math PRIVATE src tests)
 add_test(NAME calibration_math COMMAND test_calibration_math)
+
+# On MinGW, DLLs (libsqlite3-0.dll, libwinpthread-1.dll, etc.) live in the
+# compiler's bin directory. Add it to PATH for every ctest run so the test
+# binaries can find their runtime dependencies without needing run.bat.
+if(MINGW)
+    get_filename_component(_mingw_bin "${CMAKE_C_COMPILER}" DIRECTORY)
+    set_tests_properties(counter tracker db calibration_math PROPERTIES
+        ENVIRONMENT "PATH=${_mingw_bin};$ENV{PATH}")
+endif()
