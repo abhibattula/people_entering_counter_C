@@ -67,16 +67,18 @@ void tracker_update(Track tracks[MAX_TRACKS],
         if (matched_det[d]) continue;
         for (int t = 0; t < MAX_TRACKS; t++) {
             if (tracks[t].active) continue;
-            tracks[t].active             = 1;
-            tracks[t].id                 = _next_id++;
-            tracks[t].bbox               = dets[d];
-            tracks[t].cx                 = (dets[d].x1 + dets[d].x2) / 2.0f;
-            tracks[t].cy                 = (dets[d].y1 + dets[d].y2) / 2.0f;
-            tracks[t].prev_cx            = tracks[t].cx;
-            tracks[t].prev_cy            = tracks[t].cy;
-            tracks[t].age                = 0;
-            tracks[t].hits               = 1;
-            tracks[t].last_crossed_frame = -CROSS_COOLDOWN;
+            tracks[t].active         = 1;
+            tracks[t].id             = _next_id++;
+            tracks[t].bbox           = dets[d];
+            tracks[t].cx             = (dets[d].x1 + dets[d].x2) / 2.0f;
+            tracks[t].cy             = (dets[d].y1 + dets[d].y2) / 2.0f;
+            tracks[t].prev_cx        = tracks[t].cx;
+            tracks[t].prev_cy        = tracks[t].cy;
+            tracks[t].roi_prev_cx    = tracks[t].cx;
+            tracks[t].roi_prev_cy    = tracks[t].cy;
+            tracks[t].roi_prev_valid = 0;
+            tracks[t].age            = 0;
+            tracks[t].hits           = 1;
             break;
         }
     }

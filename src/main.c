@@ -145,21 +145,18 @@ static void *inference_thread(void *arg) {
 
         tracker_update(tracks, dets, n_dets, frame_num);
 
-        /* Crossing detection with confirmation + cooldown guards */
+        /* Crossing detection with confirmation guards */
         if (!s->paused) {
             for (int t = 0; t < MAX_TRACKS; t++) {
                 if (!tracks[t].active)                              continue;
                 if (tracks[t].hits < MIN_HITS)                      continue;
                 if (!is_inside_roi(tracks[t].cx, tracks[t].cy,
                                     a->profile.roi_polygon))        continue;
-                if (frame_num - tracks[t].last_crossed_frame
-                        < CROSS_COOLDOWN)                            continue;
                 CrossResult r = detect_crossing(
                     tracks[t].prev_cx, tracks[t].prev_cy,
                     tracks[t].cx,      tracks[t].cy,
                     a->profile.line,   a->profile.inside_direction);
                 if (r == CROSS_NONE) continue;
-                tracks[t].last_crossed_frame = frame_num;
                 counter_update(&counter, r);
                 Event e;
                 e.direction = r;
