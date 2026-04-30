@@ -7,12 +7,19 @@
 #define MAX_JPEG_BYTES (512 * 1024)
 
 typedef struct {
+    /* MJPEG output buffer — written by inference thread */
     uint8_t         frame[MAX_JPEG_BYTES];
     size_t          frame_len;
     pthread_mutex_t frame_lock;
     EventRing       events;
     volatile int    worker_running;
     volatile int    paused;
+    /* Producer-consumer BGR slot — capture thread writes, inference reads */
+    uint8_t        *latest_bgr;    /* heap-alloc'd by capture_thread */
+    int             latest_bgr_w;
+    int             latest_bgr_h;
+    volatile int    bgr_ready;     /* 1 = new frame available for inference */
+    pthread_mutex_t bgr_lock;
 } SharedState;
 
 void shared_state_init(SharedState *s);

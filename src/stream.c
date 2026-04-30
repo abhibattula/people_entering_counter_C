@@ -37,6 +37,8 @@ static void *local_memmem(const void *haystack, size_t hlen,
 void shared_state_init(SharedState *s) {
     memset(s, 0, sizeof(*s));
     pthread_mutex_init(&s->frame_lock, NULL);
+    pthread_mutex_init(&s->bgr_lock,   NULL);
+    s->latest_bgr = NULL;
     event_ring_init(&s->events);
 }
 
