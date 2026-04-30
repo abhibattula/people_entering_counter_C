@@ -119,9 +119,11 @@ static void *inference_thread(void *arg) {
     tracker_init(tracks);
 
     int   frame_num = 0;
-    long  t0 = (long)time(NULL);
     float fps = 0.0f;
     uint8_t jpeg_buf[MAX_JPEG_BYTES];
+    /* Rolling FPS — circular buffer of last 30 frame timestamps */
+    struct timespec ft_buf[30];
+    int ft_head = 0, ft_count = 0;
 
     while (s->worker_running && !g_quit) {
         /* Grab latest raw frame — sleep briefly if none ready */
@@ -145,33 +147,55 @@ static void *inference_thread(void *arg) {
 
         tracker_update(tracks, dets, n_dets, frame_num);
 
-        /* Crossing detection with confirmation guards */
+        /* Crossing detection — ROI-aware prev, no cooldown */
         if (!s->paused) {
             for (int t = 0; t < MAX_TRACKS; t++) {
-                if (!tracks[t].active)                              continue;
-                if (tracks[t].hits < MIN_HITS)                      continue;
-                if (!is_inside_roi(tracks[t].cx, tracks[t].cy,
-                                    a->profile.roi_polygon))        continue;
+                if (!tracks[t].active)         continue;
+                if (tracks[t].hits < MIN_HITS) continue;
+                if (!tracks[t].roi_prev_valid) continue;
+
+                int curr_in = is_inside_roi(tracks[t].cx, tracks[t].cy,
+                                             a->profile.roi_polygon);
+                int prev_in = is_inside_roi(tracks[t].roi_prev_cx,
+                                             tracks[t].roi_prev_cy,
+                                             a->profile.roi_polygon);
+                if (!curr_in && !prev_in) continue;
+
                 CrossResult r = detect_crossing(
-                    tracks[t].prev_cx, tracks[t].prev_cy,
-                    tracks[t].cx,      tracks[t].cy,
-                    a->profile.line,   a->profile.inside_direction);
-                if (r == CROSS_NONE) continue;
-                counter_update(&counter, r);
-                Event e;
-                e.direction = r;
-                e.occupancy = counter.occupancy;
-                e.timestamp = time(NULL);
-                event_ring_push(&s->events, e);
-                db_event_insert(a->db, a->session_id, a->profile.id,
-                    r == CROSS_IN ? "in" : "out", counter.occupancy);
+                    tracks[t].roi_prev_cx, tracks[t].roi_prev_cy,
+                    tracks[t].cx,          tracks[t].cy,
+                    a->profile.line,       a->profile.inside_direction);
+                if (r != CROSS_NONE) {
+                    counter_update(&counter, r);
+                    Event e;
+                    e.direction = r;
+                    e.occupancy = counter.occupancy;
+                    e.timestamp = time(NULL);
+                    event_ring_push(&s->events, e);
+                    db_event_insert(a->db, a->session_id, a->profile.id,
+                        r == CROSS_IN ? "in" : "out", counter.occupancy);
+                }
+
+                /* Advance ROI-aware prev only while inside ROI */
+                if (curr_in) {
+                    tracks[t].roi_prev_cx    = tracks[t].cx;
+                    tracks[t].roi_prev_cy    = tracks[t].cy;
+                    tracks[t].roi_prev_valid = 1;
+                }
             }
         }
 
-        /* FPS — update every 30 inference frames */
-        if (frame_num % 30 == 0) {
-            long t1 = (long)time(NULL);
-            if (t1 > t0) { fps = 30.0f / (float)(t1 - t0); t0 = t1; }
+        /* Rolling FPS — update every frame */
+        clock_gettime(CLOCK_MONOTONIC, &ft_buf[ft_head % 30]);
+        ft_head++;
+        if (ft_count < 30) ft_count++;
+        if (ft_count >= 2) {
+            struct timespec *oldest = &ft_buf[(ft_head - ft_count + 30) % 30];
+            struct timespec *newest = &ft_buf[(ft_head - 1 + 30) % 30];
+            double elapsed = (newest->tv_sec  - oldest->tv_sec)
+                           + (newest->tv_nsec - oldest->tv_nsec) * 1e-9;
+            if (elapsed > 0.0)
+                fps = (float)(ft_count - 1) / (float)elapsed;
         }
 
         overlay_draw(local_bgr, w, h,
@@ -181,8 +205,14 @@ static void *inference_thread(void *arg) {
 
         int jpeg_len = jpeg_encode_bgr(local_bgr, w, h,
                                         jpeg_buf, MAX_JPEG_BYTES);
-        if (jpeg_len > 0)
+        if (jpeg_len > 0) {
             shared_state_write_frame(s, jpeg_buf, (size_t)jpeg_len);
+            /* Store for capture thread to re-broadcast at ~30 fps */
+            pthread_mutex_lock(&s->ovl_lock);
+            memcpy(s->ovl_jpeg, jpeg_buf, (size_t)jpeg_len);
+            s->ovl_len = (size_t)jpeg_len;
+            pthread_mutex_unlock(&s->ovl_lock);
+        }
 
         frame_num++;
     }
