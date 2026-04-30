@@ -58,6 +58,35 @@ static int test_track_ages_out(void) {
     return 0;
 }
 
+static int test_new_track_hits_is_one(void) {
+    Track tracks[MAX_TRACKS];
+    tracker_init(tracks);
+    BBox dets[1] = {{100,100,200,200,0.9f,0}};
+    tracker_update(tracks, dets, 1, 0);
+    CHECK(tracks[0].hits == 1);
+    return 0;
+}
+
+static int test_track_hits_increments_on_match(void) {
+    Track tracks[MAX_TRACKS];
+    tracker_init(tracks);
+    BBox dets[1] = {{100,100,200,200,0.9f,0}};
+    tracker_update(tracks, dets, 1, 0);
+    tracker_update(tracks, dets, 1, 1);
+    tracker_update(tracks, dets, 1, 2);
+    CHECK(tracks[0].hits == 3);
+    return 0;
+}
+
+static int test_new_track_last_crossed_frame(void) {
+    Track tracks[MAX_TRACKS];
+    tracker_init(tracks);
+    BBox dets[1] = {{100,100,200,200,0.9f,0}};
+    tracker_update(tracks, dets, 1, 0);
+    CHECK(tracks[0].last_crossed_frame == -CROSS_COOLDOWN);
+    return 0;
+}
+
 int main(void) {
     RUN(test_iou_perfect_overlap);
     RUN(test_iou_no_overlap);
@@ -65,5 +94,8 @@ int main(void) {
     RUN(test_track_created_on_new_detection);
     RUN(test_track_matches_same_box);
     RUN(test_track_ages_out);
+    RUN(test_new_track_hits_is_one);
+    RUN(test_track_hits_increments_on_match);
+    RUN(test_new_track_last_crossed_frame);
     SUMMARY();
 }

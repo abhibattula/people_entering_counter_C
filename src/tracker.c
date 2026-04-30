@@ -51,6 +51,8 @@ void tracker_update(Track tracks[MAX_TRACKS],
         tr->cx      = (dets[best_d].x1 + dets[best_d].x2) / 2.0f;
         tr->cy      = (dets[best_d].y1 + dets[best_d].y2) / 2.0f;
         tr->age     = 0;
+        tr->hits++;
+        if (tr->hits > 1000) tr->hits = MIN_HITS;
     }
 
     /* age out unmatched active tracks */
@@ -65,14 +67,16 @@ void tracker_update(Track tracks[MAX_TRACKS],
         if (matched_det[d]) continue;
         for (int t = 0; t < MAX_TRACKS; t++) {
             if (tracks[t].active) continue;
-            tracks[t].active  = 1;
-            tracks[t].id      = _next_id++;
-            tracks[t].bbox    = dets[d];
-            tracks[t].cx      = (dets[d].x1 + dets[d].x2) / 2.0f;
-            tracks[t].cy      = (dets[d].y1 + dets[d].y2) / 2.0f;
-            tracks[t].prev_cx = tracks[t].cx;
-            tracks[t].prev_cy = tracks[t].cy;
-            tracks[t].age     = 0;
+            tracks[t].active             = 1;
+            tracks[t].id                 = _next_id++;
+            tracks[t].bbox               = dets[d];
+            tracks[t].cx                 = (dets[d].x1 + dets[d].x2) / 2.0f;
+            tracks[t].cy                 = (dets[d].y1 + dets[d].y2) / 2.0f;
+            tracks[t].prev_cx            = tracks[t].cx;
+            tracks[t].prev_cy            = tracks[t].cy;
+            tracks[t].age                = 0;
+            tracks[t].hits               = 1;
+            tracks[t].last_crossed_frame = -CROSS_COOLDOWN;
             break;
         }
     }
