@@ -81,6 +81,21 @@ static void *capture_thread(void *arg) {
         s->latest_bgr_h = h;
         s->bgr_ready    = 1;
         pthread_mutex_unlock(&s->bgr_lock);
+
+        /* Re-broadcast latest overlaid JPEG — keeps stream at ~30 fps
+           between inference frames, matching Python asyncio.sleep(1/30) */
+        {
+            static uint8_t re_buf[MAX_JPEG_BYTES];
+            size_t re_len = 0;
+            pthread_mutex_lock(&s->ovl_lock);
+            if (s->ovl_len > 0) {
+                memcpy(re_buf, s->ovl_jpeg, s->ovl_len);
+                re_len = s->ovl_len;
+            }
+            pthread_mutex_unlock(&s->ovl_lock);
+            if (re_len > 0)
+                shared_state_write_frame(s, re_buf, re_len);
+        }
     }
 
     camera_close(cam);
