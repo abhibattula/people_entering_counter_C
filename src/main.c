@@ -133,8 +133,10 @@ int main(int argc, char **argv) {
         /* Allow startup without model — health endpoint will report degraded */
     }
 
-    SharedState state; shared_state_init(&state);
-    stream_set_globals(&state, db);
+    SharedState *state = calloc(1, sizeof(SharedState));
+    if (!state) { fprintf(stderr, "OOM: SharedState\n"); return 1; }
+    shared_state_init(state);
+    stream_set_globals(state, db);
 
     struct mg_mgr mgr; mg_mgr_init(&mgr);
     char addr[32]; snprintf(addr, sizeof(addr), "http://0.0.0.0:%d", CFG_PORT);
@@ -145,13 +147,13 @@ int main(int argc, char **argv) {
 
     WorkerArgs wargs;
     memset(&wargs, 0, sizeof(wargs));
-    wargs.state = &state; wargs.db = db; wargs.det = det;
+    wargs.state = state; wargs.db = db; wargs.det = det;
     pthread_t wthread; int worker_started = 0;
 
     while (!g_quit) {
         mg_mgr_poll(&mgr, 33);
 
-        if (!worker_started && state.worker_running) {
+        if (!worker_started && state->worker_running) {
             char path[512];
             snprintf(path, sizeof(path), "%s/%s.json",
                      CFG_PROFILES_DIR, g_active_profile_id);
@@ -162,17 +164,19 @@ int main(int argc, char **argv) {
             }
         }
 
-        if (worker_started && !state.worker_running) {
+        if (worker_started && !state->worker_running) {
             pthread_join(wthread, NULL);
             worker_started = 0;
         }
     }
 
-    state.worker_running = 0;
-    if (worker_started) { state.worker_running = 0; pthread_join(wthread, NULL); }
+    state->worker_running = 0;
+    if (worker_started) { state->worker_running = 0; pthread_join(wthread, NULL); }
     mg_mgr_free(&mgr);
     if (det) detector_free(det);
     db_cleanup_orphans(db); db_close(db);
+    free(state->latest_bgr);
+    free(state);
     printf("Shutdown complete.\n");
     return 0;
 }
