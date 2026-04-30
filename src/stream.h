@@ -14,12 +14,16 @@ typedef struct {
     EventRing       events;
     volatile int    worker_running;
     volatile int    paused;
-    /* Producer-consumer BGR slot — capture thread writes, inference reads */
-    uint8_t        *latest_bgr;    /* heap-alloc'd by capture_thread */
+    /* Producer-consumer BGR slot — capture writes, inference reads */
+    uint8_t        *latest_bgr;
     int             latest_bgr_w;
     int             latest_bgr_h;
-    volatile int    bgr_ready;     /* 1 = new frame available for inference */
+    volatile int    bgr_ready;
     pthread_mutex_t bgr_lock;
+    /* Latest overlaid JPEG — re-broadcast by capture at ~30 fps */
+    uint8_t         ovl_jpeg[MAX_JPEG_BYTES];
+    size_t          ovl_len;
+    pthread_mutex_t ovl_lock;
 } SharedState;
 
 void shared_state_init(SharedState *s);

@@ -38,7 +38,9 @@ void shared_state_init(SharedState *s) {
     memset(s, 0, sizeof(*s));
     pthread_mutex_init(&s->frame_lock, NULL);
     pthread_mutex_init(&s->bgr_lock,   NULL);
+    pthread_mutex_init(&s->ovl_lock,   NULL);
     s->latest_bgr = NULL;
+    s->ovl_len    = 0;
     event_ring_init(&s->events);
 }
 
