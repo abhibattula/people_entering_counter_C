@@ -22,20 +22,33 @@ void overlay_draw(unsigned char *bgr, int w, int h,
     const cv::Point *pp = poly; int nc = 4;
     cv::polylines(frame, &pp, &nc, 1, true, purple, 2, cv::LINE_AA);
 
-    /* "HUMAN DOOR" label */
+    /* "HUMAN DOOR" label — black background for readability on any bg */
     int min_x = poly[0].x, min_y = poly[0].y;
     for (int i = 1; i < 4; i++) {
         if (poly[i].x < min_x) min_x = poly[i].x;
         if (poly[i].y < min_y) min_y = poly[i].y;
     }
-    cv::putText(frame, "HUMAN DOOR", {min_x, std::max(min_y-8, 20)},
-                cv::FONT_HERSHEY_SIMPLEX, 0.6, purple, 2);
+    {
+        int label_y = std::max(min_y - 8, 20);
+        int bl = 0;
+        cv::Size ts = cv::getTextSize("HUMAN DOOR",
+                          cv::FONT_HERSHEY_SIMPLEX, 0.6, 2, &bl);
+        cv::rectangle(frame,
+            cv::Point(min_x - 2,            label_y - ts.height - 4),
+            cv::Point(min_x + ts.width + 2, label_y + 4),
+            black, cv::FILLED);
+        cv::putText(frame, "HUMAN DOOR", cv::Point(min_x, label_y),
+                    cv::FONT_HERSHEY_SIMPLEX, 0.6, purple, 2);
+    }
 
-    /* Counting line */
+    /* Counting line + "COUNT LINE" label */
     cv::line(frame, {(int)line.x1,(int)line.y1},
                     {(int)line.x2,(int)line.y2}, yellow, 3);
     int mx = (int)((line.x1 + line.x2) / 2);
     int my = (int)line.y1;
+    cv::putText(frame, "COUNT LINE",
+                cv::Point(mx - 45, my - 8),
+                cv::FONT_HERSHEY_SIMPLEX, 0.45, yellow, 1);
 
     /* Direction arrow */
     int dx = 0, dy = 0;
