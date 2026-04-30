@@ -9,7 +9,13 @@ struct Camera {
 
 Camera *camera_open(int index, int width, int height) {
     Camera *c = new Camera();
+#ifdef _WIN32
+    c->cap.open(index, cv::CAP_DSHOW);
+#elif defined(__linux__)
+    c->cap.open(index, cv::CAP_V4L2);
+#else
     c->cap.open(index, cv::CAP_ANY);
+#endif
     if (!c->cap.isOpened()) { delete c; return nullptr; }
     c->cap.set(cv::CAP_PROP_FRAME_WIDTH,  width);
     c->cap.set(cv::CAP_PROP_FRAME_HEIGHT, height);
