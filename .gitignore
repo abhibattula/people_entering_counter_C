@@ -1,0 +1,14 @@
+data/
+profiles/
+build/
+build-rpi/
+models/*.onnx
+models/*.pt
+*.pt
+.superpowers/
+*.o
+*.a
+web/
+CMakeFiles/
+CMakeCache.txt
+_deps/
